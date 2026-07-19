@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+/*
+  Tasarım dili: "erişim kontrol odası".
+  Renkler dekor değil, bilgi taşır — karar motorunun üç çıktısı üç renktir:
+    allow  → yeşil   (--color-allow)
+    deny   → gül     (--color-deny)
+    kural yok / varsayılan ret → kehribar (--color-nomatch)
+  Yapısal vurgular (sekme, seçili durum) çivit mavisidir; kararlarla karışmaz.
+*/
+@theme {
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-ink: #0b1220; /* zemin: gece paneli */
+  --color-panel: #121b2e; /* kart yüzeyi */
+  --color-panel-2: #0e1626; /* daha derin yüzey (konsol) */
+  --color-line: #24304a; /* çizgiler / ring */
+
+  --color-allow: #34d399;
+  --color-deny: #fb7185;
+  --color-nomatch: #fbbf24;
+  --color-accent: #818cf8; /* çivit: yapısal vurgu */
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-ink text-slate-100 font-display antialiased;
+}
+
+/* Klavye ile gezenler için görünür odak */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Saat kaydırıcısı */
+input[type="range"] {
+  @apply h-1.5 w-full cursor-pointer appearance-none rounded-full bg-line;
+}
+input[type="range"]::-webkit-slider-thumb {
+  @apply size-4 appearance-none rounded-full bg-accent shadow;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 25%, transparent);
+}
+input[type="range"]::-moz-range-thumb {
+  @apply size-4 rounded-full border-0 bg-accent;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 25%, transparent);
+}
