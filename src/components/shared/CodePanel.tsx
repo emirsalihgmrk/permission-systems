@@ -1,24 +1,31 @@
-import type { CodeLine } from '../../lib/policyText'
-
-const TONE_CLASS: Record<NonNullable<CodeLine['tone']>, string> = {
-  allow: 'text-allow',
-  deny: 'text-deny',
-  nomatch: 'text-nomatch',
-  key: 'text-indigo-300',
-  muted: 'text-slate-500',
-}
+import { useEffect, useState } from 'react'
+import { getHighlighter, POLICY_LANG, POLICY_THEME } from '../../lib/highlighter'
 
 interface CodePanelProps {
   title: string
-  lines: CodeLine[]
+  /** Pseudo-policy metni; Shiki ile tokenize edilip renklendirilir. */
+  code: string
 }
 
 /**
- * Sayfanın "imza" öğesi: sol paneldeki her dokunuş bu konsolda anında
- * koda dönüşür. Satır renkleri karar motorunun dilini konuşur
- * (yeşil allow, gül deny, kehribar "kural yok").
+ * Sayfanın "imza" öğesi: sol paneldeki her dokunuş bu konsolda anında koda
+ * dönüşür. Shiki gramerimiz (policyGrammar) + temamız (policyTheme) token'ları
+ * anlamsal renklere boyar: yeşil allow, gül deny, kehribar "kural yok".
  */
-export function CodePanel({ title, lines }: CodePanelProps) {
+export function CodePanel({ title, code }: CodePanelProps) {
+  const [html, setHtml] = useState<string | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    getHighlighter().then((hl) => {
+      if (!alive) return
+      setHtml(hl.codeToHtml(code, { lang: POLICY_LANG, theme: POLICY_THEME }))
+    })
+    return () => {
+      alive = false
+    }
+  }, [code])
+
   return (
     <section
       aria-label={title}
@@ -35,13 +42,14 @@ export function CodePanel({ title, lines }: CodePanelProps) {
           canlı
         </span>
       </div>
-      <pre className="overflow-x-auto p-4 font-mono text-xs leading-6">
-        {lines.map((line, i) => (
-          <div key={i} className={line.tone ? TONE_CLASS[line.tone] : 'text-slate-300'}>
-            {line.text.length > 0 ? line.text : ' '}
-          </div>
-        ))}
-      </pre>
+      {html ? (
+        // Shiki, girişi kaçışlar (XSS güvenli); kendi <pre>'sini üretir.
+        <div className="shiki-panel" dangerouslySetInnerHTML={{ __html: html }} />
+      ) : (
+        <pre className="overflow-x-auto p-4 font-mono text-xs leading-6 text-slate-300">
+          {code}
+        </pre>
+      )}
     </section>
   )
 }

@@ -1,36 +1,39 @@
 import type { AbacContext, Action } from "../../types";
 import { evaluate, useAbacStore } from "../../stores/abacStore";
 import { DOCUMENT_CARDS, PROJECT_CARDS } from "../../lib/demoData";
-import { abacLines } from "../../lib/policyText";
+import { abacCode } from "../../lib/policyText";
 import { CodePanel } from "../shared/CodePanel";
 import { ResourceBox } from "../shared/ResourceBox";
 import { ContextControls } from "./ContextControls";
 import { PolicyLog } from "./PolicyLog";
+import { RuleEditor } from "./RuleEditor";
 import { Boxes, FileText } from "lucide-react";
 
 export function AbacTab() {
   const ctx = useAbacStore((s) => s.ctx);
+  const rules = useAbacStore((s) => s.rules);
 
   // Aynı bağlam, tek fark: "sahiplik" bir kaynak özniteliğidir.
   // Sahiplik anahtarı Document'a bağlı; Project'in sahibi değilsin.
   const projectCtx: AbacContext = { ...ctx, isOwner: false };
 
-  const decideDoc = (action: Action) => evaluate(action, ctx);
+  const decideDoc = (action: Action) => evaluate(action, ctx, rules);
   const doc = {
-    read: evaluate("read", ctx),
-    write: evaluate("write", ctx),
-    del: evaluate("delete", ctx),
+    read: evaluate("read", ctx, rules),
+    write: evaluate("write", ctx, rules),
+    del: evaluate("delete", ctx, rules),
   };
   const project = {
-    read: evaluate("read", projectCtx),
-    write: evaluate("write", projectCtx),
-    del: evaluate("delete", projectCtx),
+    read: evaluate("read", projectCtx, rules),
+    write: evaluate("write", projectCtx, rules),
+    del: evaluate("delete", projectCtx, rules),
   };
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,400px)_1fr]">
       <section aria-label="Bağlam kontrolleri" className="space-y-4">
         <ContextControls />
+        <RuleEditor />
         <PolicyLog />
       </section>
 
@@ -65,7 +68,7 @@ export function AbacTab() {
       <div className="lg:col-span-2">
         <CodePanel
           title="context + evaluate()"
-          lines={abacLines(ctx, decideDoc)}
+          code={abacCode(ctx, decideDoc)}
         />
       </div>
     </div>

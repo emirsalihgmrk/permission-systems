@@ -38,6 +38,12 @@ body {
   border-radius: 6px;
 }
 
+/* Shiki kod paneli — kendi <pre>'sini üretir; kabuk stilini biz veririz. */
+.shiki-panel pre.shiki {
+  @apply overflow-x-auto p-4 font-mono text-xs leading-6;
+  margin: 0;
+}
+
 /* Saat kaydırıcısı */
 input[type="range"] {
   @apply h-1.5 w-full cursor-pointer appearance-none rounded-full bg-line;

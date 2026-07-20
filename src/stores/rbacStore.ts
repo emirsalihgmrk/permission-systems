@@ -29,6 +29,8 @@ interface RbacState {
   setActiveRole: (role: Role) => void
   togglePermission: (role: Role, resource: ResourceKind, action: Action) => void
   resetMatrix: () => void
+  /** URL'den durum yüklerken toplu güncelleme için. */
+  setAll: (patch: Partial<Pick<RbacState, 'activeRole' | 'permissions'>>) => void
 }
 
 export const useRbacStore = create<RbacState>()(
@@ -49,6 +51,12 @@ export const useRbacStore = create<RbacState>()(
     resetMatrix: () =>
       set((s) => {
         s.permissions = structuredClone(initialMatrix)
+      }),
+
+    setAll: (patch) =>
+      set((s) => {
+        if (patch.activeRole) s.activeRole = patch.activeRole
+        if (patch.permissions) s.permissions = patch.permissions
       }),
   })),
 )

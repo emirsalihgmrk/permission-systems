@@ -1,6 +1,6 @@
 import { useRbacStore } from "../../stores/rbacStore";
 import { DOCUMENT_CARDS, PROJECT_CARDS } from "../../lib/demoData";
-import { rbacLines } from "../../lib/policyText";
+import { rbacCode } from "../../lib/policyText";
 import { CodePanel } from "../shared/CodePanel";
 import { ResourceBox } from "../shared/ResourceBox";
 import { PermissionMatrix } from "./PermissionMatrix";
@@ -50,7 +50,7 @@ export function RbacTab() {
       <div className="lg:col-span-2">
         <CodePanel
           title="policy.pseudo"
-          lines={rbacLines(activeRole, permissions)}
+          code={rbacCode(activeRole, permissions)}
         />
       </div>
     </div>

@@ -11,9 +11,10 @@ const EFFECT_STYLE = {
 /** Document için karar izini: bağlam değiştikçe satırlar değişir. */
 export function PolicyLog() {
   const ctx = useAbacStore((s) => s.ctx)
+  const rules = useAbacStore((s) => s.rules)
 
   const entries = ACTIONS.flatMap((action) => {
-    const decision = evaluate(action, ctx)
+    const decision = evaluate(action, ctx, rules)
     return decision.logs.map((log) => ({
       key: `${action}:${log.effect}:${log.text}`,
       action,

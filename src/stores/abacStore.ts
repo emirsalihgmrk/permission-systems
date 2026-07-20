@@ -1,86 +1,101 @@
 import { create } from 'zustand'
-import type { AbacContext, Action, Decision, Policy } from '../types'
+import type { AbacContext, Action, Decision, Rule } from '../types'
+import { matchesRule, workingHours } from '../lib/conditions'
 
-export const WORK_START = 9
-export const WORK_END = 18
-
-export const isWorkingHours = (ctx: AbacContext) => ctx.hour >= WORK_START && ctx.hour < WORK_END
+// Geriye dönük uyum: bu semboller eskiden burada tanımlıydı, şimdi conditions.ts'te.
+export { WORK_START, WORK_END, workingHours } from '../lib/conditions'
+/** @deprecated `workingHours` kullan — eski çağrı yerleri için köprü. */
+export const isWorkingHours = workingHours
 
 /**
- * Kural seti. Gerçek motorlardaki (ör. XACML) gibi iki katman var:
+ * Varsayılan kural seti. Gerçek motorlardaki (ör. XACML) gibi iki katman var:
  *   1) deny-override: eşleşen tek bir `deny` bile kararı reddeder,
  *   2) default-deny: hiçbir kural eşleşmezse cevap yine "hayır"dır.
- * Log/kod paneli bu akışı olduğu gibi gösterir.
+ * Kurallar artık fonksiyon değil **veri** — serileştirilebilir ve düzenlenebilir.
  */
-export const POLICIES: Policy[] = [
+export const DEFAULT_RULES: Rule[] = [
   {
     id: 'read-office',
     action: 'read',
     effect: 'allow',
     description: 'Ofis ağından herkes okuyabilir',
-    when: (c) => c.location === 'office',
+    conditions: [{ attr: 'location', value: 'office' }],
   },
   {
     id: 'read-owner',
     action: 'read',
     effect: 'allow',
     description: 'Sahip her yerden okuyabilir',
-    when: (c) => c.isOwner,
+    conditions: [{ attr: 'isOwner', value: true }],
   },
   {
     id: 'write-off-hours',
     action: 'write',
     effect: 'deny',
     description: 'Mesai dışında yazma kapalı',
-    when: (c) => !isWorkingHours(c),
+    conditions: [{ attr: 'workingHours', value: false }],
   },
   {
     id: 'write-owner',
     action: 'write',
     effect: 'allow',
     description: 'Sahip mesai içinde yazabilir',
-    when: (c) => c.isOwner && isWorkingHours(c),
+    conditions: [
+      { attr: 'isOwner', value: true },
+      { attr: 'workingHours', value: true },
+    ],
   },
   {
     id: 'write-office',
     action: 'write',
     effect: 'allow',
     description: 'Ofisteyken mesai içinde yazılabilir',
-    when: (c) => c.location === 'office' && isWorkingHours(c),
+    conditions: [
+      { attr: 'location', value: 'office' },
+      { attr: 'workingHours', value: true },
+    ],
   },
   {
     id: 'delete-outside',
     action: 'delete',
     effect: 'deny',
     description: 'Ofis dışından silme yasak',
-    when: (c) => c.location === 'outside',
+    conditions: [{ attr: 'location', value: 'outside' }],
   },
   {
     id: 'delete-strict',
     action: 'delete',
     effect: 'allow',
     description: 'Silme: sahip + ofis + mesai içi',
-    when: (c) => c.isOwner && c.location === 'office' && isWorkingHours(c),
+    conditions: [
+      { attr: 'isOwner', value: true },
+      { attr: 'location', value: 'office' },
+      { attr: 'workingHours', value: true },
+    ],
   },
 ]
 
-/** Saf fonksiyon: bağlamı kurallardan geçirir, karar + gerekçe döner. */
-export function evaluate(action: Action, ctx: AbacContext): Decision {
-  const scoped = POLICIES.filter((p) => p.action === action)
+/**
+ * Saf fonksiyon: bağlamı kurallardan geçirir, karar + gerekçe döner.
+ * Kurallar dışarıdan verilir (varsayılan: DEFAULT_RULES) — böylece test edilebilir
+ * ve kullanıcının düzenlediği kural seti de aynı motordan geçer.
+ */
+export function evaluate(action: Action, ctx: AbacContext, rules: Rule[] = DEFAULT_RULES): Decision {
+  const scoped = rules.filter((r) => r.action === action)
 
-  const denies = scoped.filter((p) => p.effect === 'deny' && p.when(ctx))
+  const denies = scoped.filter((r) => r.effect === 'deny' && matchesRule(r, ctx))
   if (denies.length > 0) {
     return {
       allowed: false,
-      logs: denies.map((p) => ({ effect: 'deny', text: p.description })),
+      logs: denies.map((r) => ({ effect: 'deny', text: r.description })),
     }
   }
 
-  const allows = scoped.filter((p) => p.effect === 'allow' && p.when(ctx))
+  const allows = scoped.filter((r) => r.effect === 'allow' && matchesRule(r, ctx))
   if (allows.length > 0) {
     return {
       allowed: true,
-      logs: allows.map((p) => ({ effect: 'allow', text: p.description })),
+      logs: allows.map((r) => ({ effect: 'allow', text: r.description })),
     }
   }
 
@@ -92,10 +107,21 @@ export function evaluate(action: Action, ctx: AbacContext): Decision {
 
 interface AbacState {
   ctx: AbacContext
+  rules: Rule[]
   setCtx: (patch: Partial<AbacContext>) => void
+  addRule: (rule: Rule) => void
+  removeRule: (id: string) => void
+  resetRules: () => void
+  /** URL'den durum yüklerken toplu güncelleme için. */
+  setAll: (patch: Partial<Pick<AbacState, 'ctx' | 'rules'>>) => void
 }
 
 export const useAbacStore = create<AbacState>((set) => ({
   ctx: { hour: 14, location: 'office', isOwner: true },
+  rules: structuredClone(DEFAULT_RULES),
   setCtx: (patch) => set((s) => ({ ctx: { ...s.ctx, ...patch } })),
+  addRule: (rule) => set((s) => ({ rules: [...s.rules, rule] })),
+  removeRule: (id) => set((s) => ({ rules: s.rules.filter((r) => r.id !== id) })),
+  resetRules: () => set(() => ({ rules: structuredClone(DEFAULT_RULES) })),
+  setAll: (patch) => set((s) => ({ ctx: patch.ctx ?? s.ctx, rules: patch.rules ?? s.rules })),
 }))

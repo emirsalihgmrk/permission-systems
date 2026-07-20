@@ -26,13 +26,32 @@ export interface AbacContext {
 
 export type Effect = 'allow' | 'deny'
 
-export interface Policy {
+/** Bir kuralın dayandığı öznitelik. `workingHours`, saatten türetilir (09–18). */
+export type ConditionAttr = 'location' | 'isOwner' | 'workingHours'
+
+/**
+ * Tek bir koşul cümlesi. Fonksiyon yerine **veri** olduğu için serileştirilebilir
+ * (URL'de paylaşılır) ve kullanıcı tarafından bir formla üretilebilir.
+ *   - location  → value: IpLocation ('office' | 'outside')
+ *   - isOwner   → value: boolean
+ *   - workingHours → value: boolean
+ */
+export interface Condition {
+  attr: ConditionAttr
+  value: string | boolean
+}
+
+/**
+ * Serileştirilebilir kural. `conditions` dizisindeki tüm koşullar AND'lenir;
+ * boş dizi "her zaman eşleşir" demektir. Eski fonksiyon-tabanlı `Policy`'nin yerini alır.
+ */
+export interface Rule {
   id: string
   action: Action
   effect: Effect
   /** Log'da ve kod panelinde görünen insan-okur açıklama */
   description: string
-  when: (ctx: AbacContext) => boolean
+  conditions: Condition[]
 }
 
 export interface DecisionLog {
