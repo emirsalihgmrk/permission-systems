@@ -4,19 +4,21 @@ RBAC ve ABAC'ı **canlı deneyerek** öğrenmek için interaktif bir oyun alanı
 Solda kuralları değiştirirsin, sağdaki kutular (Document / Project) anında kilitlenir
 ya da açılır; alttaki konsol her dokunuşu **anlık pseudo-policy koduna** çevirir.
 
-**🌐 Canlı demo:** https://permission-system.vercel.app
+**🌐 Canlı demo:** https://permission-systems.vercel.app
 
 > Backend yok, veritabanı yok — tüm state tarayıcıda, Zustand ile yönetilir.
 
 ## Neler var?
 
 **RBAC sekmesi**
+
 - Rol × aksiyon izin matrisi (Admin / Editor / Viewer × read / write / delete), kaynak başına ayrı
 - Aktif rol seçici: sahne o rolün gözünden çizilir
 - `read` yoksa kutuya yayla inen 🔒 kilit; `write` yoksa "Düzenle", `delete` yoksa "Sil" pasif
 - Matristen türetilen canlı `policy.pseudo` konsolu
 
 **ABAC sekmesi**
+
 - Bağlam kontrolleri: saat kaydırıcısı (mesai 09–18), IP konumu (Ofis / Dışarı), Document sahipliği
 - Gerçekçi bir karar motoru: **deny-override** + **default-deny** (`evaluate()` saf fonksiyondur)
 - **Kural editörü:** kendi kuralını (aksiyon + etki + koşullar) ekle/sil, "varsayılana dön"
@@ -24,6 +26,7 @@ ya da açılır; alttaki konsol her dokunuşu **anlık pseudo-policy koduna** ç
 - İki kutu aynı bağlamı paylaşır ama sahiplik özniteliği farklıdır — özniteliğin gücünü gösterir
 
 **Ortak**
+
 - **🔗 Bağlantıyı kopyala:** tüm sahne (matris + rol + bağlam + özel kurallar) URL'de paylaşılır
 - Kod paneli **Shiki** ile tokenize edilir; özel gramer + tema token'ları anlamsal renklere boyar
 
@@ -77,7 +80,7 @@ src/
 - **Kurallar veri, fonksiyon değil.** Her `Rule` serileştirilebilir `Condition[]` taşır;
   bu yüzden kullanıcı formla kural üretebilir ve kurallar URL'de paylaşılabilir.
 - **`ResourceBox` hangi sekmede olduğunu bilmez.** `canRead / canWrite / canDelete /
-  lockReasons` prop'larıyla beslenir; iki model de aynı sahneyi paylaşır.
+lockReasons` prop'larıyla beslenir; iki model de aynı sahneyi paylaşır.
 - **Renkler bilgi taşır:** yeşil `allow`, gül `deny`, kehribar "eşleşen kural yok".
   Yapısal vurgular (sekme, seçim) çivit mavisidir ve kararlarla karışmaz.
 
