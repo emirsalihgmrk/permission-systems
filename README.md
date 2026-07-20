@@ -4,6 +4,8 @@ RBAC ve ABAC'ı **canlı deneyerek** öğrenmek için interaktif bir oyun alanı
 Solda kuralları değiştirirsin, sağdaki kutular (Document / Project) anında kilitlenir
 ya da açılır; alttaki konsol her dokunuşu **anlık pseudo-policy koduna** çevirir.
 
+**🌐 Canlı demo:** https://permission-system.vercel.app
+
 > Backend yok, veritabanı yok — tüm state tarayıcıda, Zustand ile yönetilir.
 
 ## Neler var?
